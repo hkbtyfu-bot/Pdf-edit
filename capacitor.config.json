@@ -1,0 +1,6 @@
+{
+  "appId": "com.example.pdfeditor",
+  "appName": "محرر PDF",
+  "webDir": "www",
+  "server": { "androidScheme": "https" }
+}
