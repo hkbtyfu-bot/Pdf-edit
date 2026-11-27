@@ -320,6 +320,7 @@
 <script src="./libs/pdf-lib.min.js"></script>
 <script type="module">import * as p from "./libs/pdf.mjs"; p.GlobalWorkerOptions.workerSrc="./libs/pdf.worker.mjs"; window.pdfjsLib=p; window.dispatchEvent(new Event("pdfjs-ready"));</script>
 <script src="./libs/jszip.min.js"></script>
+<script type="module" src="./capacitor-plugins.js"></script>
 <script>
 /* Core logic: Arabic shaping/bidi, content-stream editing, flattening of overlay objects.
    Pure functions; PDFLib / pdf.js are passed in so the same code runs in the browser and in node tests. */
@@ -1594,13 +1595,26 @@ $("fab").onclick = function () { openAdd("end", nPages()); };
 // ---------------------------------------------------------------- downloads
 async function download(data, filename) {
   try {
-    var C = window.Capacitor;
-    if (C && C.isNativePlatform && C.isNativePlatform()) {
-      var blob = data instanceof Blob ? data : new Blob([data]), buf = new Uint8Array(await blob.arrayBuffer()), bin = "", CH = 0x8000;
+    var nativePlugins = window.PDFCapacitorPlugins;
+    if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) {
+      if (!nativePlugins || !nativePlugins.Filesystem || !nativePlugins.Share) {
+        throw new Error("إضافات الحفظ لم تجهز بعد. أغلق التطبيق وافتحه مجدداً.");
+      }
+      var blob = data instanceof Blob ? data : new Blob([data], { type: "application/pdf" });
+      var buf = new Uint8Array(await blob.arrayBuffer()), bin = "", CH = 0x8000;
       for (var bi = 0; bi < buf.length; bi += CH) bin += String.fromCharCode.apply(null, buf.subarray(bi, bi + CH));
-      var FS = C.registerPlugin("Filesystem"), SH = C.registerPlugin("Share");
-      var wr = await FS.writeFile({ path: filename, data: btoa(bin), directory: "CACHE", recursive: true });
-      await SH.share({ title: filename, url: wr.uri, dialogTitle: "حفظ أو مشاركة الملف" });
+      var wr = await nativePlugins.Filesystem.writeFile({
+        path: filename,
+        data: btoa(bin),
+        directory: nativePlugins.Directory.Cache,
+        recursive: true
+      });
+      await nativePlugins.Share.share({
+        title: filename,
+        text: "ملف PDF المعدّل",
+        url: wr.uri,
+        dialogTitle: "حفظ أو مشاركة الملف"
+      });
       return true;
     }
     var dl = window.claude && window.claude.use ? await window.claude.use("downloads") : null;
