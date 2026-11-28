@@ -27,6 +27,7 @@ jobs:
         run: |
           mkdir -p www/libs
           cp index.html www/index.html
+          cp splash.png www/splash.png
           cp node_modules/pdf-lib/dist/pdf-lib.min.js www/libs/
           cp node_modules/jszip/dist/jszip.min.js www/libs/
           cp node_modules/pdfjs-dist/legacy/build/pdf.mjs www/libs/
