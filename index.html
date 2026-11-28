@@ -1887,6 +1887,11 @@ $("btnFile").onclick = function () {
       ["تدوير كل الصفحات 90°", function () { closeSheet(); mutate(async function (d) { d.getPages().forEach(function (p) { p.setRotation(PDFLib.degrees((p.getRotation().angle + 90) % 360)); }); }, "تم تدوير كل الصفحات"); }],
       ["حفظ نسخة جديدة", function () { closeSheet(); saveCurrent(); }]].forEach(function (b) { list.appendChild(h("button", { class: "tb", type: "button", text: b[0], onclick: b[1] })); });
     body.appendChild(list);
+    <div style="text-align:center;font-size:10px;color:#888;padding:8px">
+جميع الحقوق محفوظة © 2026
+<br>
+t.me/mossap90
+</div>
   }, { cancelText: "إغلاق" });
 };
 Array.prototype.forEach.call($("tools").children, function (b) {
