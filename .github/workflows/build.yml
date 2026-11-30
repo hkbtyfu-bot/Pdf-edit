@@ -32,9 +32,11 @@ jobs:
           cp SaveFilePlugin.java $D/SaveFilePlugin.java
           cp MainActivity.java $D/MainActivity.java
       - name: Set app icon
+        continue-on-error: true
         run: |
-          ICON=""
-          for f in icon.png icon.PNG icon.jpg icon.jpeg; do if [ -f "$f" ]; then ICON="$f"; break; fi; done
+          ICON=$(find . -maxdepth 1 -type f \( -iname "icon.*" -o -iname "icon" \) | head -n 1 || true)
+          echo "found: [$ICON]"
+          ls -la
           if [ -n "$ICON" ]; then
             IM=$(command -v magick || command -v convert)
             R=android/app/src/main/res
@@ -64,3 +66,4 @@ jobs:
         with:
           name: PdfEditor-APK
           path: out/PdfEditor.apk
+
