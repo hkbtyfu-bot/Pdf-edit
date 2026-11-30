@@ -32,26 +32,27 @@ jobs:
           cp SaveFilePlugin.java $D/SaveFilePlugin.java
           cp MainActivity.java $D/MainActivity.java
       - name: Set app icon
-        continue-on-error: true
         run: |
           ICON=$(find . -maxdepth 1 -type f \( -iname "icon.*" -o -iname "icon" \) | head -n 1 || true)
           echo "found: [$ICON]"
-          ls -la
-          if [ -n "$ICON" ]; then
-            IM=$(command -v magick || command -v convert)
-            R=android/app/src/main/res
-            rm -f $R/mipmap-anydpi-v26/*.xml
-            for pair in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
-              d=${pair%%:*}; z=${pair##*:}
-              mkdir -p $R/mipmap-$d
-              for n in ic_launcher ic_launcher_round ic_launcher_foreground; do
-                $IM "$ICON" -resize ${z}x${z}^ -gravity center -extent ${z}x${z} $R/mipmap-$d/$n.png
-              done
+          if [ -z "$ICON" ]; then echo "ERROR: icon file not found in repo root"; ls -la; exit 1; fi
+          IM=$(command -v magick || command -v convert)
+          echo "using: $IM"
+          $IM "$ICON[0]" -format "source: %w x %h %m" info:
+          R=android/app/src/main/res
+          ls $R
+          rm -f $R/mipmap-anydpi-v26/*.xml
+          for pair in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            d=${pair%%:*}; z=${pair##*:}
+            mkdir -p $R/mipmap-$d
+            for n in ic_launcher ic_launcher_round ic_launcher_foreground; do
+              $IM "$ICON[0]" -background none -resize ${z}x${z}^ -gravity center -extent ${z}x${z} PNG32:$R/mipmap-$d/$n.png
             done
-            echo "icon applied from $ICON"
-          else
-            echo "no icon file found, using default icon"
-          fi
+          done
+          for f in $R/mipmap-*/ic_launcher.png; do test -s "$f" || { echo "ERROR: $f missing"; exit 1; }; done
+          ls -la $R/mipmap-xxxhdpi
+          grep -n "icon" android/app/src/main/AndroidManifest.xml
+          echo "ICON APPLIED OK"
       - run: npx cap sync android
       - name: Build release APK
         run: cd android && chmod +x gradlew && ./gradlew assembleRelease
@@ -62,8 +63,8 @@ jobs:
           $BT/zipalign -p -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk out/aligned.apk
           $BT/apksigner sign --ks release.keystore --ks-pass pass:pdfeditor123 --key-pass pass:pdfeditor123 --ks-key-alias pdfeditor --out out/PdfEditor.apk out/aligned.apk
           $BT/apksigner verify out/PdfEditor.apk
+          unzip -l out/PdfEditor.apk | grep -i "mipmap\|ic_launcher" || true
       - uses: actions/upload-artifact@v4
         with:
           name: PdfEditor-APK
           path: out/PdfEditor.apk
-
