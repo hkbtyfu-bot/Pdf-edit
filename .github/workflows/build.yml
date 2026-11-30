@@ -31,6 +31,24 @@ jobs:
           mkdir -p $D
           cp SaveFilePlugin.java $D/SaveFilePlugin.java
           cp MainActivity.java $D/MainActivity.java
+      - name: Set app icon
+        run: |
+          ICON=$(ls icon.png icon.PNG icon.jpg icon.jpeg 2>/dev/null | head -1)
+          if [ -n "$ICON" ]; then
+            IM=$(command -v magick || command -v convert)
+            R=android/app/src/main/res
+            rm -f $R/mipmap-anydpi-v26/*.xml
+            for pair in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+              d=${pair%%:*}; z=${pair##*:}
+              mkdir -p $R/mipmap-$d
+              for n in ic_launcher ic_launcher_round ic_launcher_foreground; do
+                $IM "$ICON" -resize ${z}x${z}^ -gravity center -extent ${z}x${z} $R/mipmap-$d/$n.png
+              done
+            done
+            echo "icon applied from $ICON"
+          else
+            echo "no icon file found, using default icon"
+          fi
       - run: npx cap sync android
       - name: Build release APK
         run: cd android && chmod +x gradlew && ./gradlew assembleRelease
