@@ -33,7 +33,8 @@ jobs:
           cp MainActivity.java $D/MainActivity.java
       - name: Set app icon
         run: |
-          ICON=$(ls icon.png icon.PNG icon.jpg icon.jpeg 2>/dev/null | head -1)
+          ICON=""
+          for f in icon.png icon.PNG icon.jpg icon.jpeg; do if [ -f "$f" ]; then ICON="$f"; break; fi; done
           if [ -n "$ICON" ]; then
             IM=$(command -v magick || command -v convert)
             R=android/app/src/main/res
